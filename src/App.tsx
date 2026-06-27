@@ -116,6 +116,7 @@ export default function App() {
     if (currentRound.type === 'quiz' && currentQuestion) {
       return (
         <QuizRoundScreen
+          key={currentRound.questionId}
           question={currentQuestion}
           players={players}
           currentScores={scores}
@@ -127,6 +128,7 @@ export default function App() {
     if (currentRound.type === 'exactFaces') {
       return (
         <ExactFacesRoundScreen
+          key={currentRound.roundId}
           targetFaceCount={currentRound.targetFaceCount}
           players={players}
           currentScores={scores}
