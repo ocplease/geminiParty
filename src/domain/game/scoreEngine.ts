@@ -2,27 +2,24 @@ import type { LockInRecognition, OptionId, ScoreMap } from './types.js';
 
 const CORRECT_ANSWER_POINTS = 100;
 
-export function applyLockIn(
+export function applyScore(
   currentScores: ScoreMap,
   correctOptionId: OptionId,
   recognitions: LockInRecognition[],
 ): ScoreMap {
-  const nextScores = { ...currentScores };
-  const scoredPlayers = new Set<string>();
-
-  for (const recognition of recognitions) {
+  const next = { ...currentScores };
+  const scored = new Set<string>();
+  for (const r of recognitions) {
     if (
-      recognition.reason !== 'matched'
-      || recognition.optionId !== correctOptionId
-      || !recognition.playerId
-      || scoredPlayers.has(recognition.playerId)
+      r.reason !== 'matched'
+      || r.optionId !== correctOptionId
+      || !r.playerId
+      || scored.has(r.playerId)
     ) {
       continue;
     }
-
-    nextScores[recognition.playerId] = (nextScores[recognition.playerId] ?? 0) + CORRECT_ANSWER_POINTS;
-    scoredPlayers.add(recognition.playerId);
+    next[r.playerId] = (next[r.playerId] ?? 0) + CORRECT_ANSWER_POINTS;
+    scored.add(r.playerId);
   }
-
-  return nextScores;
+  return next;
 }

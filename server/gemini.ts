@@ -1,5 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
-import { FALLBACK_QUESTIONS, validateQuestions } from '../src/domain/game/questions.js';
+import { QUESTIONS, validateQuestions } from '../src/domain/game/questions.js';
 import type { Question } from '../src/domain/game/types.js';
 
 type GeminiConfig = {
@@ -24,7 +24,7 @@ export async function generateGeminiQuestions(
   count: number,
 ): Promise<Question[]> {
   if (!config.geminiApiKey) {
-    return FALLBACK_QUESTIONS.slice(0, count);
+    return QUESTIONS.slice(0, count);
   }
 
   try {
@@ -38,9 +38,9 @@ correctOptionId must be either "A" or "B".`,
     });
     const parsed = extractJsonArray(response.text ?? '');
     const questions = validateQuestions(parsed);
-    return questions.length > 0 ? questions.slice(0, count) : FALLBACK_QUESTIONS.slice(0, count);
+    return questions.length > 0 ? questions.slice(0, count) : QUESTIONS.slice(0, count);
   } catch {
-    return FALLBACK_QUESTIONS.slice(0, count);
+    return QUESTIONS.slice(0, count);
   }
 }
 
