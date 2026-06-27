@@ -13,6 +13,8 @@ vi.mock('./domain/game/sessionPlaylist', () => ({
   createSessionPlaylist: () => [
     { type: 'quiz', questionId: 'world-cup-2026-host-countries' },
     { type: 'quiz', questionId: 'world-cup-2026-team-count' },
+    { type: 'exactFaces', roundId: 'exact-faces-1', targetFaceCount: 1 },
+    { type: 'exactFaces', roundId: 'exact-faces-2', targetFaceCount: 2 },
   ],
 }));
 
@@ -55,7 +57,22 @@ vi.mock('./screens/QuizRoundScreen', () => ({
 }));
 
 vi.mock('./screens/ExactFacesRoundScreen', () => ({
-  ExactFacesRoundScreen: () => <div>Exact faces</div>,
+  ExactFacesRoundScreen: ({
+    targetFaceCount,
+    onComplete,
+  }: {
+    targetFaceCount: number;
+    onComplete: (scores: Record<string, number>) => void;
+  }) => {
+    const [mountedTarget] = useState(targetFaceCount);
+    return (
+      <section>
+        <p>exact-mounted:{mountedTarget}</p>
+        <p>exact-current:{targetFaceCount}</p>
+        <button type="button" onClick={() => onComplete({ 'player-1': 200 })}>Complete exact round</button>
+      </section>
+    );
+  },
 }));
 
 vi.mock('./screens/FinalScoreScreen', () => ({
@@ -76,5 +93,20 @@ describe('App round lifecycle', () => {
 
     expect(screen.getByText('current:world-cup-2026-team-count')).toBeInTheDocument();
     expect(screen.getByText('mounted:world-cup-2026-team-count')).toBeInTheDocument();
+  });
+
+  it('remounts exact-faces screen when advancing to the next exact-faces round', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Register' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Complete round' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Complete round' }));
+
+    expect(screen.getByText('exact-mounted:1')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Complete exact round' }));
+
+    expect(screen.getByText('exact-current:2')).toBeInTheDocument();
+    expect(screen.getByText('exact-mounted:2')).toBeInTheDocument();
   });
 });

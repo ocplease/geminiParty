@@ -34,6 +34,7 @@ export function ExactFacesRoundScreen({
   onClose,
 }: Props) {
   const camera = useUserMedia('front');
+  const { videoRef, ready, facing, flip } = camera;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const lockInPending = useRef(false);
   const completionSent = useRef(false);
@@ -44,7 +45,7 @@ export function ExactFacesRoundScreen({
   const [result, setResult] = useState<ExactFacesResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const { faceCount: liveFaceCount } = useLiveFaceCount(camera.videoRef, phase === 'countdown');
+  const { faceCount: liveFaceCount } = useLiveFaceCount(videoRef, phase === 'countdown');
 
   useCountdownAudio(phase === 'countdown', secondsRemaining);
   useSpokenPrompt(phase === 'guide', `Show exactly ${targetFaceCount} faces`);
@@ -55,12 +56,12 @@ export function ExactFacesRoundScreen({
     setPhase('lockIn');
     setError(null);
     try {
-      const video = camera.videoRef.current;
+      const video = videoRef.current;
       const canvas = canvasRef.current;
       if (!video || !canvas || video.videoWidth === 0) {
         throw new Error('Camera is not ready. Check permission and try again.');
       }
-      captureVideoFrame(video, canvas, camera.facing === 'front');
+      captureVideoFrame(video, canvas, facing === 'front');
       const { detections, recognitions } = await detectAndRecognize(canvas, players, FULL_SCREEN_ZONE);
       const computed = resolveExactFacesRound(
         currentScores,
@@ -80,7 +81,7 @@ export function ExactFacesRoundScreen({
     } finally {
       lockInPending.current = false;
     }
-  }, [camera, currentScores, players, targetFaceCount]);
+  }, [currentScores, facing, players, targetFaceCount, videoRef]);
 
   const [nextScores, setNextScoresSafe] = useState<ScoreMap>(currentScores);
 
@@ -143,14 +144,14 @@ export function ExactFacesRoundScreen({
         <img src={snapshotUrl} alt="" className="camera-video" />
       ) : showCamera ? (
         <video
-          ref={camera.videoRef}
+          ref={videoRef}
           autoPlay
           muted
           playsInline
-          className={camera.facing === 'front' ? 'camera-video mirrored' : 'camera-video'}
+          className={facing === 'front' ? 'camera-video mirrored' : 'camera-video'}
         />
       ) : null}
-      {!camera.ready && showCamera ? <div className="camera-fallback">Camera preview</div> : null}
+      {!ready && showCamera ? <div className="camera-fallback">Camera preview</div> : null}
       <canvas ref={canvasRef} hidden />
 
       {showCamera ? (
@@ -160,7 +161,7 @@ export function ExactFacesRoundScreen({
           <button
             type="button"
             className="flip-button"
-            onClick={camera.flip}
+            onClick={flip}
             disabled={phase !== 'countdown'}
           >
             Flip
