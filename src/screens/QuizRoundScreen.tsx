@@ -31,6 +31,7 @@ type Props = {
 
 export function QuizRoundScreen({ question, players, currentScores, onComplete, onClose }: Props) {
   const camera = useUserMedia('front');
+  const { videoRef, ready, facing, flip } = camera;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const lockInPending = useRef(false);
   const completionSent = useRef(false);
@@ -42,7 +43,7 @@ export function QuizRoundScreen({ question, players, currentScores, onComplete, 
   const [nextScores, setNextScores] = useState<ScoreMap>(currentScores);
   const [error, setError] = useState<string | null>(null);
 
-  const { faceBoxes } = useLiveFaceCount(camera.videoRef, phase === 'countdown');
+  const { faceBoxes } = useLiveFaceCount(videoRef, phase === 'countdown');
   const faceCounts = countFacesByOption(faceBoxes, TWO_OPTION_ZONES);
 
   useCountdownAudio(phase === 'countdown', secondsRemaining);
@@ -54,12 +55,12 @@ export function QuizRoundScreen({ question, players, currentScores, onComplete, 
     setPhase('lockIn');
     setError(null);
     try {
-      const video = camera.videoRef.current;
+      const video = videoRef.current;
       const canvas = canvasRef.current;
       if (!video || !canvas || video.videoWidth === 0) {
         throw new Error('Camera is not ready. Check permission and try again.');
       }
-      captureVideoFrame(video, canvas, camera.facing === 'front');
+      captureVideoFrame(video, canvas, facing === 'front');
       const { recognitions } = await detectAndRecognize(canvas, players, TWO_OPTION_ZONES);
       const computed = applyLockIn(currentScores, question.correctOptionId, recognitions);
       const bubbleRecognitions: LockInRecognition[] = quizRevealBubbles(
@@ -85,7 +86,7 @@ export function QuizRoundScreen({ question, players, currentScores, onComplete, 
     } finally {
       lockInPending.current = false;
     }
-  }, [camera, currentScores, players, question.correctOptionId]);
+  }, [currentScores, facing, players, question.correctOptionId, videoRef]);
 
   useEffect(() => {
     if (phase !== 'countdown') return;
@@ -126,14 +127,14 @@ export function QuizRoundScreen({ question, players, currentScores, onComplete, 
         <img src={snapshotUrl} alt="" className="camera-video" />
       ) : (
         <video
-          ref={camera.videoRef}
+          ref={videoRef}
           autoPlay
           muted
           playsInline
-          className={camera.facing === 'front' ? 'camera-video mirrored' : 'camera-video'}
+          className={facing === 'front' ? 'camera-video mirrored' : 'camera-video'}
         />
       )}
-      {!camera.ready && phase !== 'reveal' ? <div className="camera-fallback">Camera preview</div> : null}
+      {!ready && phase !== 'reveal' ? <div className="camera-fallback">Camera preview</div> : null}
       <canvas ref={canvasRef} hidden />
 
       {phase !== 'reveal' ? <div className="answer-divider" /> : null}
@@ -144,7 +145,7 @@ export function QuizRoundScreen({ question, players, currentScores, onComplete, 
         <button
           type="button"
           className="flip-button"
-          onClick={camera.flip}
+          onClick={flip}
           disabled={phase !== 'countdown'}
         >
           Flip
