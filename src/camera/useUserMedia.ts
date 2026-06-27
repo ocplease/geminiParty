@@ -6,6 +6,7 @@ export type CameraState = {
   error: string | null;
   facing: 'front' | 'back';
   flip: () => void;
+  ensureReady: () => Promise<boolean>;
 };
 
 export function useUserMedia(initialFacing: 'front' | 'back' = 'front'): CameraState {
@@ -14,6 +15,46 @@ export function useUserMedia(initialFacing: 'front' | 'back' = 'front'): CameraS
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [facing, setFacing] = useState<'front' | 'back'>(initialFacing);
+
+  const isVideoReady = useCallback(() => {
+    const video = videoRef.current;
+    return Boolean(video && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0);
+  }, []);
+
+  const waitForVideoReady = useCallback(async () => {
+    const video = videoRef.current;
+    if (!video) return false;
+    if (isVideoReady()) return true;
+
+    return new Promise<boolean>((resolve) => {
+      let settled = false;
+      let timeout: number | undefined;
+      const cleanup = () => {
+        video.removeEventListener('loadedmetadata', onReady);
+        video.removeEventListener('canplay', onReady);
+        video.removeEventListener('playing', onReady);
+        video.removeEventListener('error', onError);
+        if (timeout !== undefined) window.clearTimeout(timeout);
+      };
+      const finish = (ready: boolean) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        setReady(ready);
+        resolve(ready);
+      };
+      const onReady = () => {
+        if (isVideoReady()) finish(true);
+      };
+      const onError = () => finish(false);
+      video.addEventListener('loadedmetadata', onReady);
+      video.addEventListener('canplay', onReady);
+      video.addEventListener('playing', onReady);
+      video.addEventListener('error', onError);
+      timeout = window.setTimeout(() => finish(isVideoReady()), 3000);
+      void video.play().then(onReady, onError);
+    });
+  }, [isVideoReady]);
 
   const stop = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -33,11 +74,11 @@ export function useUserMedia(initialFacing: 'front' | 'back' = 'front'): CameraS
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
       }
-      setReady(true);
+      await waitForVideoReady();
     } catch {
       setError('Camera is not ready. Check permission and try again.');
     }
-  }, [stop]);
+  }, [stop, waitForVideoReady]);
 
   useEffect(() => {
     void start(facing);
@@ -53,7 +94,7 @@ export function useUserMedia(initialFacing: 'front' | 'back' = 'front'): CameraS
     });
   }, [start]);
 
-  return { videoRef, ready, error, facing, flip };
+  return { videoRef, ready, error, facing, flip, ensureReady: waitForVideoReady };
 }
 
 export function captureVideoFrame(

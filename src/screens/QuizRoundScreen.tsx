@@ -31,7 +31,7 @@ type Props = {
 
 export function QuizRoundScreen({ question, players, currentScores, onComplete, onClose }: Props) {
   const camera = useUserMedia('front');
-  const { videoRef, ready, facing, flip } = camera;
+  const { videoRef, ready, facing, flip, ensureReady } = camera;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const lockInPending = useRef(false);
   const completionSent = useRef(false);
@@ -57,7 +57,8 @@ export function QuizRoundScreen({ question, players, currentScores, onComplete, 
     try {
       const video = videoRef.current;
       const canvas = canvasRef.current;
-      if (!video || !canvas || video.videoWidth === 0) {
+      const isReady = await ensureReady();
+      if (!isReady || !video || !canvas || video.videoWidth === 0) {
         throw new Error('Camera is not ready. Check permission and try again.');
       }
       captureVideoFrame(video, canvas, facing === 'front');
@@ -86,7 +87,7 @@ export function QuizRoundScreen({ question, players, currentScores, onComplete, 
     } finally {
       lockInPending.current = false;
     }
-  }, [currentScores, facing, players, question.correctOptionId, videoRef]);
+  }, [currentScores, ensureReady, facing, players, question.correctOptionId, videoRef]);
 
   useEffect(() => {
     if (phase !== 'countdown') return;
