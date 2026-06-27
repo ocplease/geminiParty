@@ -31,6 +31,10 @@ export function createServerApp(options: ServerOptions = {}) {
     response.json({ ok: true });
   });
 
+  app.get('/api/healthz', (_request, response) => {
+    response.json({ ok: true });
+  });
+
   app.post('/api/questions/generate', async (request, response) => {
     const parsed = questionRequestSchema.safeParse(request.body);
     if (!parsed.success) {
